@@ -184,11 +184,12 @@ for backup_host, backup_host_config in node.metadata.get('restic', {}).get('back
                            f'mv /root/.ssh/{backup_host}.pub {RESTIC_HOME}/.ssh/; '
                            f'chown -R {RESTIC_USER}:{RESTIC_GROUP} {RESTIC_HOME}/.ssh; '
                            'else '
-                           f'sudo -u {RESTIC_USER} -H ssh-keygen -t ed25519 -f {RESTIC_HOME}/.ssh/{backup_host} '
+                           f'rm {RESTIC_HOME}/.ssh/{backup_host}; '
+                           f'sudo -u {RESTIC_USER} -H ssh-keygen -t ecdsa -b 384 -f {RESTIC_HOME}/.ssh/{backup_host} '
                            f'-C {comment} -N ""; '
                            'fi',
                 'needs': [f'directory:{RESTIC_HOME}/.ssh'],
-                'unless': f'test -f {RESTIC_HOME}/.ssh/{backup_host}',
+                'unless': f'test -f {RESTIC_HOME}/.ssh/{backup_host} && ssh-keygen -lf {RESTIC_HOME}/.ssh/{backup_host} | grep \'^384 \' | grep \' (ECDSA)$\'',
         }
         # node.download(f'/root/.ssh/{backup_host}.pub', 'test123')
         actions[f'add_ssh_config_{backup_host}'] = {
@@ -229,7 +230,8 @@ for backup_host, backup_host_config in node.metadata.get('restic', {}).get('back
             }
 
         actions[f'print_ssh_key_{backup_host}'] = {
-            'command': f'echo "please register this ssh key on {backup_host}:" && cat {identity_file}.pub && exit 255',
+            'command': f'echo "please remove data/public_keys/{node.name}_{backup_host}.pub. " && cat {identity_file}.pub && exit 1',
+            'interactive': False,
             # we only allow rsync, sftp and scp
             'unless': f'sudo -u {RESTIC_USER} ssh {backup_host} rsync --server --version || false',
             'needs': [
