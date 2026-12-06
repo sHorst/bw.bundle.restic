@@ -264,8 +264,8 @@ for backup_host, backup_host_config in node.metadata.get('restic', {}).get('back
     }
 
     actions[f'init_restic_{backup_host}'] = {
-        'command': f'set -a; . {RESTIC_HOME}/env_{backup_host}; set +a && sudo -u {RESTIC_USER} -E /opt/restic/restic init',
-        'unless': f'set -a; . {RESTIC_HOME}/env_{backup_host}; '
+        'command': f'set -a; HOME="{RESTIC_HOME}"; . {RESTIC_HOME}/env_{backup_host}; set +a && sudo -u {RESTIC_USER} -E /opt/restic/restic init',
+        'unless': f'set -a; HOME="{RESTIC_HOME}"; . {RESTIC_HOME}/env_{backup_host}; '
                   f'set +a && sudo -u {RESTIC_USER} -E /opt/restic/restic cat config',
         'needs': [
             f'download:/opt/restic/restic_{RESTIC_VERSION}.bz2',
